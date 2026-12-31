@@ -1,5 +1,7 @@
 # 李工自用计算器 V1.0（MechCalc）
 
+> **直接下载可执行文件**：[Releases v1.0 · MechCalc-v1.0-win64.exe](https://github.com/cswslcy/MechCalc/releases/download/v1.0/MechCalc-v1.0-win64.exe)（Windows x64，35.5 MB，免安装单文件）
+
 面向机械 / 液压日常选型与估算的 Windows 桌面计算器：公式与方程求值、材料重量计算、油缸（气缸）设计计算，并内置 HSG / UY / 力士乐 CDH1 三套液压缸规格库与活塞杆允许伸出长度校核。
 
 - 运行平台：Windows（x64），免安装单文件 exe，离线可用
