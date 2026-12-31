@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>活塞杆允许伸出长度校核 · 界面效果图</title>
+<style>
+  :root{
+    --bg:#F4F6F9; --panel:#FFFFFF; --border:#D8DEE7; --text:#1F2937;
+    --muted:#6B7280; --accent:#2563EB; --accent-light:#E8F0FE;
+    --ok:#0F766E; --warn:#B45309; --error:#DC2626;
+    --font:"Microsoft YaHei UI","Microsoft YaHei",-apple-system,sans-serif;
+    --math:"Cambria Math","Times New Roman",Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);font-family:var(--font);color:var(--text);
+       padding:22px 16px 44px;display:flex;flex-direction:column;align-items:center}
+  .stage-tag{font-size:12px;color:var(--muted);margin-bottom:10px;letter-spacing:.2px}
+  .stage-tag b{color:var(--accent);font-weight:600}
+  .card{width:540px;background:var(--panel);border:1px solid var(--border);border-radius:10px;
+        box-shadow:0 2px 10px rgba(31,41,55,.06);overflow:hidden}
+  .head{padding:14px 16px 12px;border-bottom:1px solid #EDF0F5;display:flex;align-items:center;justify-content:space-between}
+  .head h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.2px}
+  .head .sub{font-size:10px;color:var(--muted);background:#F3F5F9;border:1px solid #E5E9F0;
+             border-radius:20px;padding:3px 9px}
+
+  /* ---- 常显公式区 ---- */
+  .formula-hero{margin:12px 14px 0;background:#F5F8FF;border:1px solid #D5E3FF;border-radius:8px;padding:10px 12px}
+  .fh-title{font-size:11px;color:#4B62A8;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .fh-title::before{content:"";width:3px;height:12px;background:var(--accent);border-radius:2px}
+  .frow{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;border:1px solid transparent;transition:.15s}
+  .frow.active{background:#E8F0FE;border-color:#BFD4FF}
+  .frow .idx{width:16px;height:16px;border-radius:50%;background:#DCE8FF;color:#1E40AF;font-size:10px;
+             font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+  .frow.active .idx{background:var(--accent);color:#fff}
+  .frow .fname{font-size:11px;color:var(--muted);min-width:78px;flex:none}
+  .frow.active .fname{color:#1E40AF;font-weight:600}
+  .frow .eq{font-family:var(--math);font-size:15px;color:var(--text);display:flex;align-items:center;gap:6px}
+  .frow .cond{margin-left:auto;font-size:10px;color:#4B62A8;background:#fff;border:1px solid #D5E3FF;
+              border-radius:4px;padding:2px 6px;white-space:nowrap}
+  .frow.active .cond{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  /* 数学排版 */
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15}
+  .frac .num{border-bottom:1.4px solid currentColor;padding:0 6px 2px;white-space:nowrap}
+  .frac .den{padding:2px 6px 0;white-space:nowrap}
+  .sqrt{display:inline-flex;align-items:flex-start;line-height:1.1}
+  .sqrt .rad{font-size:1.25em;margin-right:-2px}
+  .sqrt .body{border-top:1.3px solid currentColor;padding:3px 4px 0;margin-top:2px;font-size:.93em}
+  .math-sub{font-size:.72em;vertical-align:-.2em}
+  .math-sup{font-size:.72em;vertical-align:.5em}
+  .fh-note{margin-top:7px;padding-top:6px;border-top:1px dashed #D5E3FF;font-family:var(--math);
+           font-size:11px;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+  /* ---- 模式切换 ---- */
+  .modes{display:flex;align-items:center;gap:16px;margin:14px 16px 4px}
+  .mode{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+  .mode .radio{width:14px;height:14px;border-radius:50%;border:1.5px solid #B8C2D0;display:inline-flex;
+               align-items:center;justify-content:center}
+  .mode.on{color:var(--text);font-weight:600}
+  .mode.on .radio{border-color:var(--accent)}
+  .mode.on .radio::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+
+  .body{padding:10px 16px 16px}
+
+  /* ---- 自动反算 ---- */
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+  .tile{background:#FAFBFD;border:1px solid var(--border);border-radius:7px;padding:7px 9px 8px}
+  .tile label{display:block;font-size:10px;color:var(--muted);margin-bottom:5px}
+  .tile .in-line{display:flex;align-items:center;gap:4px}
+  .inp{width:100%;min-width:0;border:1px solid var(--border);background:#fff;border-radius:5px;
+       padding:5px 7px;font-size:13px;font-family:var(--font);color:var(--text);outline:none}
+  .inp:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+  .unit{font-size:10px;color:var(--muted);white-space:nowrap}
+  .auto-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .mount-sel{display:flex;align-items:center;gap:6px}
+  .mount-sel label{font-size:11px;color:var(--muted)}
+  select{border:1px solid var(--border);background:#fff;border-radius:5px;padding:5px 7px;font-size:12px;color:var(--text)}
+  .btn{border:1px solid var(--border);background:#fff;border-radius:6px;padding:7px 12px;font-size:11px;
+       color:var(--text);cursor:pointer;font-family:var(--font);transition:.15s}
+  .btn:hover{background:#F3F5F9}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.primary:hover{background:#1D4ED8}
+  .diagram{margin-left:auto;width:150px;height:64px;background:#FAFBFD;border:1px solid var(--border);border-radius:6px}
+  .result-banner{margin-top:12px;border:1px solid #BFE3DC;background:#F0FAF7;border-radius:8px;padding:10px 12px}
+  .rb-main{font-size:12px;color:var(--ok);font-weight:600;display:flex;align-items:baseline;gap:6px}
+  .rb-main .val{font-size:19px;font-family:var(--math);font-weight:700}
+  .rb-sub{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.6}
+
+  /* ---- 手工计算：按公式排版 ---- */
+  .equations{margin-bottom:10px}
+  .eq-card{background:#FAFBFD;border:1px solid var(--border);border-left:3px solid #CBD5E1;border-radius:7px;
+           padding:9px 11px;margin-bottom:8px;transition:.15s}
+  .eq-card.active{background:#F5F9FF;border-left-color:var(--accent);border-color:#C9DCFF}
+  .eq-card .eq-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+  .eq-card .eq-name{font-size:11.5px;font-weight:700;color:var(--text)}
+  .eq-card .eq-cond{font-size:10px;color:var(--muted)}
+  .eq-card.active .eq-cond{color:var(--accent);font-weight:600}
+  .eq-line{display:flex;align-items:center;justify-content:center;gap:9px;font-family:var(--math);font-size:14px;min-height:44px}
+  .eq-line .frac .num,.eq-line .frac .den{display:flex;align-items:center;gap:5px}
+  .pin{display:inline-flex;align-items:center;border:1px solid #C7D2E0;background:#fff;border-radius:4px;
+       padding:2px 5px;gap:3px;font-family:var(--font)}
+  .pin:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+  .pin input{width:58px;border:0;outline:0;font-size:11.5px;font-family:var(--font);color:var(--text);text-align:right;background:transparent}
+  .pin.wide input{width:74px}
+  .pin .u{font-size:9px;color:var(--muted)}
+  .pin .sym{font-family:var(--math);font-size:11px;color:#4B5563}
+  .calc-line{margin-top:7px;padding-top:6px;border-top:1px dashed var(--border);font-size:10.5px;
+             color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .calc-line b{color:var(--text);font-family:var(--math);font-size:11.5px}
+  .calc-line .tag{background:var(--accent-light);color:#1E40AF;border-radius:3px;padding:1px 5px;font-size:9.5px}
+  .calc-line .tag.off{background:#F1F3F6;color:var(--muted)}
+
+  /* 说明（对齐定义） */
+  .legend{background:#fff;border:1px solid var(--border);border-radius:7px;padding:9px 12px;margin-bottom:10px}
+  .legend h3{margin:0 0 6px;font-size:11px;font-weight:700;color:var(--text)}
+  .legend-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 16px;font-size:10.5px;color:var(--muted);line-height:1.65}
+  .legend-grid .sym{display:inline-block;min-width:34px;font-family:var(--math);color:var(--text);font-size:12px}
+  .legend-grid .full{grid-column:1 / -1}
+
+  .mount-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .mount-pills{display:flex;gap:5px}
+  .mp{border:1px solid var(--border);background:#fff;border-radius:5px;padding:4px 8px;font-size:10.5px;color:var(--muted);cursor:pointer}
+  .mp.on{background:var(--accent-light);border-color:var(--accent);color:#1E40AF;font-weight:600}
+  .mount-row .diagram{margin-left:auto}
+
+  .manual-bar{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  .manual-out{border:1px solid #BFE3DC;background:#F0FAF7;border-radius:7px;padding:9px 12px}
+  .manual-out .mo-title{font-size:10.5px;color:var(--ok);font-weight:700;margin-bottom:4px}
+  .manual-out .mo-row{display:flex;justify-content:space-between;font-size:11px;padding:2px 0;color:var(--muted)}
+  .manual-out .mo-row b{font-family:var(--math);font-size:12px;color:var(--text)}
+  .manual-out .mo-row.hi b{color:var(--ok);font-weight:700}
+
+  .footnote{font-size:10px;color:var(--muted);line-height:1.55;margin-top:10px;padding-top:8px;border-top:1px solid #EDF0F5}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="stage-tag">界面效果图（按实机右栏宽度绘制）<b>·</b> 仅作视觉确认，尚未改动软件</div>
+
+<div class="card">
+  <div class="head">
+    <h1>活塞杆允许伸出长度校核</h1>
+    <span class="sub">力士乐弯曲计算 · 铰接导向</span>
+  </div>
+
+  <!-- 常显公式区：仿手册双公式排版 -->
+  <div class="formula-hero">
+    <div class="fh-title">弯曲计算公式（v = 3.5）</div>
+    <div class="frow" id="fr1">
+      <span class="idx">1</span>
+      <span class="fname">欧拉 Euler</span>
+      <span class="eq">F =
+        <span class="frac"><span class="num">π<sup class="math-sup">2</sup> · E · I</span><span class="den">v · L<sub class="math-sub">K</sub><sup class="math-sup">2</sup></span></span>
+      </span>
+      <span class="cond" id="c1">如果 λ &gt; λg</span>
+    </div>
+    <div class="frow" id="fr2">
+      <span class="idx">2</span>
+      <span class="fname">提特玛亚 Tetmajer</span>
+      <span class="eq">F =
+        <span class="frac"><span class="num">d<sup class="math-sup">2</sup> · π · (335 − 0.62·λ)</span><span class="den">4 · v</span></span>
+      </span>
+      <span class="cond" id="c2">如果 λ ≤ λg</span>
+    </div>
+    <div class="fh-note">
+      <span>λ = 4·L<sub class="math-sub">K</sub> / d</span>
+      <span>λg = π<span class="sqrt"><span class="rad">√</span><span class="body">E / (0.8·R<sub class="math-sub">e</sub>)</span></span></span>
+      <span>I = πd<sup class="math-sup">4</sup>/64 ≈ 0.0491·d<sup class="math-sup">4</sup></span>
+    </div>
+  </div>
+
+  <!-- 模式 -->
+  <div class="modes">
+    <div class="mode on" id="m-auto" onclick="setMode('auto')"><span class="radio"></span>自动反算（F → 允许长度）</div>
+    <div class="mode" id="m-man" onclick="setMode('man')"><span class="radio"></span>手工计算（按公式填参数）</div>
+  </div>
+
+  <div class="body">
+    <!-- ========== 模式 A：自动反算 ========== -->
+    <div id="view-auto">
+      <div class="tiles">
+        <div class="tile"><label>杆径 d</label><div class="in-line"><input class="inp" value="32"><span class="unit">mm</span></div></div>
+        <div class="tile"><label>校核推力 F</label><div class="in-line"><input class="inp" value="30"><span class="unit">kN</span></div></div>
+        <div class="tile"><label>屈服强度 R<sub>e</sub></label><div class="in-line"><input class="inp" value="355"><span class="unit">MPa</span></div></div>
+      </div>
+      <div class="auto-row">
+        <div class="mount-sel"><label>安装方式</label>
+          <select id="mount-auto" onchange="drawMount(this.value,'dg-auto');calcAuto()">
+            <option>A</option><option>B</option><option value="C" selected>C</option>
+          </select>
+        </div>
+        <button class="btn" onclick="syncForce()">取当前 F推</button>
+        <button class="btn primary" onclick="calcAuto()">计算允许长度</button>
+        <svg class="diagram" id="dg-auto" viewBox="0 0 150 64"></svg>
+      </div>
+      <div class="result-banner">
+        <div class="rb-main">允许伸出长度 L（C 型）= <span class="val" id="auto-L">503.9875</span> mm</div>
+        <div class="rb-sub" id="auto-sub">自由压曲长度 L<sub>K</sub> = 1007.975 mm；欧拉（细长杆），λ = 125.9969，λg = 85.428</div>
+      </div>
+    </div>
+
+    <!-- ========== 模式 B：手工计算（公式排版） ========== -->
+    <div id="view-man" class="hidden">
+      <div class="equations">
+        <!-- 公式 1 -->
+        <div class="eq-card active" id="ec1">
+          <div class="eq-head"><span class="eq-name">① 欧拉公式（细长杆）</span><span class="eq-cond">条件：λ &gt; λg</span></div>
+          <div class="eq-line">
+            <span>F =</span>
+            <span class="frac">
+              <span class="num">π<sup class="math-sup">2</sup> ·
+                <span class="pin wide"><span class="sym">E</span><input id="m-E" value="210000"><span class="u">N/mm²</span></span> ·
+                <span class="pin wide"><span class="sym">I</span><input id="m-I" value="51471.85"><span class="u">mm⁴</span></span>
+              </span>
+              <span class="den">
+                <span class="pin"><span class="sym">v</span><input id="m-v1" value="3.5"></span> ·
+                <span class="pin wide"><span class="sym">L<sub class="math-sub">K</sub></span><input id="m-LK" value="1007.975"><span class="u">mm</span></span><sup class="math-sup">2</sup>
+              </span>
+            </span>
+          </div>
+          <div class="calc-line"><span class="tag" id="tag1">当前分支</span><span>代入：</span><b id="sub1">F = π²×210000×51471.85 /(3.5×1007.975²) = 30.0000 kN</b></div>
+        </div>
+        <!-- 公式 2 -->
+        <div class="eq-card" id="ec2">
+          <div class="eq-head"><span class="eq-name">② 提特玛亚公式（中粗杆）</span><span class="eq-cond">条件：λ ≤ λg</span></div>
+          <div class="eq-line">
+            <span>F =</span>
+            <span class="frac">
+              <span class="num">
+                <span class="pin"><span class="sym">d</span><input id="m-d" value="32"><span class="u">mm</span></span><sup class="math-sup">2</sup> · π · (335 − 0.62 ·
+                <span class="pin"><span class="sym">λ</span><input id="m-lam" value="125.9969"></span>)
+              </span>
+              <span class="den">4 · <span class="pin"><span class="sym">v</span><input id="m-v2" value="3.5"></span></span>
+            </span>
+          </div>
+          <div class="calc-line"><span class="tag off" id="tag2">未选分支</span><span>代入：</span><b id="sub2">F = 32²×π×(335−0.62×125.9969)/(4×3.5)</b></div>
+        </div>
+      </div>
+
+      <!-- 说明区：仿手册右栏对齐定义 -->
+      <div class="legend">
+        <h3>符号说明</h3>
+        <div class="legend-grid">
+          <div><span class="sym">E</span> 弹性模量 = 2.1×10⁵ N/mm²（钢）</div>
+          <div><span class="sym">I</span> 转动惯量 = πd⁴/64 ≈ 0.0491d⁴ mm⁴</div>
+          <div><span class="sym">d</span> 活塞杆直径 (mm)</div>
+          <div><span class="sym">v</span> 抗弯曲安全系数 = 3.5</div>
+          <div><span class="sym">R<sub>e</sub></span> 屈服强度
+            <span class="pin"><input id="m-Re" value="355" style="width:44px"><span class="u">MPa</span></span></div>
+          <div><span class="sym">λ</span> 细长比 = 4·L<sub class="math-sub">K</sub>/d</div>
+          <div class="full"><span class="sym">λg</span> 分界细长比 = π<span class="sqrt"><span class="rad">√</span><span class="body">E / (0.8·R<sub class="math-sub">e</sub>)</span></span>
+            = <b id="lg-val">85.428</b>　<span class="sym">L<sub class="math-sub">K</sub></span> 自由压曲长度 (mm)，由安装类型决定</div>
+        </div>
+      </div>
+
+      <div class="mount-row">
+        <div class="mount-pills" id="m-mounts">
+          <div class="mp" data-m="A" onclick="pickMount('A')">A · L<sub>K</sub>=0.7L</div>
+          <div class="mp on" data-m="B" onclick="pickMount('B')">B · L<sub>K</sub>=L</div>
+          <div class="mp" data-m="C" onclick="pickMount('C')">C · L<sub>K</sub>=2L</div>
+        </div>
+        <svg class="diagram" id="dg-man" viewBox="0 0 150 64"></svg>
+      </div>
+
+      <div class="manual-bar">
+        <button class="btn primary" onclick="calcManual()">按公式计算</button>
+        <button class="btn" onclick="syncFromCylinder()">从油缸页取 d / F</button>
+        <button class="btn" onclick="resetManual()">恢复默认</button>
+      </div>
+
+      <div class="manual-out">
+        <div class="mo-title">计算结果</div>
+        <div class="mo-row"><span>分界细长比 λg</span><b id="out-lg">85.428</b></div>
+        <div class="mo-row"><span>实际细长比 λ = 4·L<sub>K</sub>/d</span><b id="out-lam">125.9969</b></div>
+        <div class="mo-row"><span>按欧拉公式 F</span><b id="out-fe">30.0000 kN</b></div>
+        <div class="mo-row"><span>按提特玛亚公式 F</span><b id="out-ft">—（不适用，λ &gt; λg）</b></div>
+        <div class="mo-row hi"><span>反解允许自由压曲长 L<sub>K</sub></span><b id="out-lk">1007.975 mm</b></div>
+        <div class="mo-row hi"><span>允许伸出长度 L（B 型，L<sub>K</sub>=L）</span><b id="out-L">1007.975 mm</b></div>
+      </div>
+    </div>
+
+    <div class="footnote">说明：R<sub>e</sub> 默认 355 MPa（与资料常数隐含值 ≈353 MPa 自洽），超出 300~420 MPa 时提示公式适用范围；仅用于铰接导向受压伸出工况的屈曲校核。</div>
+  </div>
+</div>
+
+<script>
+const E=210000, V=3.5;
+let mountMan='B';
+function setMode(m){
+  document.getElementById('m-auto').classList.toggle('on',m==='auto');
+  document.getElementById('m-man').classList.toggle('on',m==='man');
+  document.getElementById('view-auto').classList.toggle('hidden',m!=='auto');
+  document.getElementById('view-man').classList.toggle('hidden',m!=='man');
+}
+function drawMount(m,id){
+  const svg=document.getElementById(id);
+  const k=m==='A'?0.7:m==='C'?2:1;
+  const len=Math.round(Math.min(96,Math.max(34,96/Math.sqrt(k))));
+  const x0=18, y=30, x1=x0+len+42;
+  let s=`<rect x="${x0}" y="${y-12}" width="42" height="24" rx="3" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>`;
+  s+=`<rect x="${x0+42}" y="${y-15}" width="6" height="30" fill="#93C5FD" stroke="#2563EB" stroke-width="1.2"/>`;
+  s+=`<line x1="${x0+48}" y1="${y}" x2="${x1}" y2="${y}" stroke="#2563EB" stroke-width="3"/>`;
+  if(m==='A'){
+    s+=`<line x1="10" y1="8" x2="10" y2="52" stroke="#475569" stroke-width="1.5"/>`;
+    for(let yy=12;yy<=48;yy+=8) s+=`<line x1="4" y1="${yy+4}" x2="10" y2="${yy}" stroke="#475569" stroke-width="1"/>`;
+    s+=`<line x1="10" y1="${y}" x2="${x0}" y2="${y}" stroke="#475569" stroke-width="1.5"/>`;
+    s+=`<line x1="${x0+48}" y1="${y}" x2="${x0+48}" y2="${y-18}" stroke="#475569" stroke-width="1"/>`;
+    s+=`<text x="${x0+48}" y="${y-21}" font-size="8" fill="#475569">导向</text>`;
+  } else if(m==='B'){
+    s+=`<circle cx="12" cy="${y}" r="4" fill="#fff" stroke="#475569" stroke-width="1.5"/>`;
+    s+=`<line x1="12" y1="${y}" x2="${x0}" y2="${y}" stroke="#475569" stroke-width="1.5"/>`;
+    s+=`<circle cx="${x1}" cy="${y}" r="4" fill="#fff" stroke="#475569" stroke-width="1.5"/>`;
+  } else {
+    s+=`<circle cx="12" cy="${y}" r="4" fill="#fff" stroke="#475569" stroke-width="1.5"/>`;
+    s+=`<line x1="12" y1="${y}" x2="${x0}" y2="${y}" stroke="#475569" stroke-width="1.5"/>`;
+    s+=`<line x1="${x1}" y1="${y}" x2="142" y2="${y}" stroke="#475569" stroke-width="1.5"/>`;
+    s+=`<path d="M138 ${y-4} L143 ${y} L138 ${y+4}" fill="none" stroke="#475569" stroke-width="1.4"/>`;
+  }
+  s+=`<text x="${(x0+x1)/2}" y="57" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1E40AF">${m}：L_K = ${m==='A'?'0.7':m==='C'?'2':''}L</text>`;
+  svg.innerHTML=s;
+}
+function pickMount(m){
+  mountMan=m;
+  document.querySelectorAll('#m-mounts .mp').forEach(el=>el.classList.toggle('on',el.dataset.m===m));
+  drawMount(m,'dg-man'); calcManual();
+}
+function calcAuto(){
+  const d=+document.querySelectorAll('#view-auto .inp')[0].value;
+  const F=+document.querySelectorAll('#view-auto .inp')[1].value*1000;
+  const Re=+document.querySelectorAll('#view-auto .inp')[2].value;
+  const lg=Math.PI*Math.sqrt(E/(0.8*Re));
+  const LK=(d*d/8)*Math.sqrt(Math.PI**3*E/(V*F));
+  const lam=4*LK/d;
+  const m=document.getElementById('mount-auto').value;
+  const L=LK/(m==='A'?0.7:m==='C'?2:1);
+  document.getElementById('auto-L').textContent=L.toFixed(4);
+  document.getElementById('auto-sub').innerHTML=`自由压曲长度 L<sub>K</sub> = ${LK.toFixed(3)} mm；欧拉（细长杆），λ = ${lam.toFixed(4)}，λg = ${lg.toFixed(3)}`;
+  const euler=lam>lg;
+  document.getElementById('fr1').classList.toggle('active',euler);
+  document.getElementById('fr2').classList.toggle('active',!euler);
+  document.getElementById('c1').textContent=euler?'✔ 当前分支（λ > λg）':'如果 λ > λg';
+  document.getElementById('c2').textContent=euler?'如果 λ ≤ λg':'✔ 当前分支（λ ≤ λg）';
+}
+function calcManual(){
+  const E1=+document.getElementById('m-E').value, v1=+document.getElementById('m-v1').value;
+  const I=document.getElementById('m-I').value.trim()?+document.getElementById('m-I').value:Math.PI*(+document.getElementById('m-d').value)**4/64;
+  const LK=+document.getElementById('m-LK').value, d=+document.getElementById('m-d').value;
+  const v2=+document.getElementById('m-v2').value, Re=+document.getElementById('m-Re').value;
+  const lg=Math.PI*Math.sqrt(E1/(0.8*Re)), lam=4*LK/d;
+  const fe=Math.PI**2*E1*I/(v1*LK*LK)/1000;
+  const ft=Math.PI*d*d*(335-0.62*lam)/(4*v2)/1000;
+  const euler=lam>lg;
+  document.getElementById('ec1').classList.toggle('active',euler);
+  document.getElementById('ec2').classList.toggle('active',!euler);
+  document.getElementById('tag1').textContent=euler?'当前分支':'未选分支';
+  document.getElementById('tag2').textContent=euler?'未选分支':'当前分支';
+  document.getElementById('tag1').classList.toggle('off',!euler);
+  document.getElementById('tag2').classList.toggle('off',euler);
+  document.getElementById('sub1').textContent=`F = π²×${E1}×${I.toFixed(2)}/(${v1}×${LK}²) = ${fe.toFixed(4)} kN`;
+  document.getElementById('sub2').textContent=`F = ${d}²×π×(335−0.62×${lam.toFixed(4)})/(4×${v2}) = ${ft.toFixed(4)} kN`;
+  document.getElementById('m-lam').value=lam.toFixed(4);
+  document.getElementById('lg-val').textContent=lg.toFixed(3);
+  const k=mountMan==='A'?0.7:mountMan==='C'?2:1;
+  document.getElementById('out-lg').textContent=lg.toFixed(3);
+  document.getElementById('out-lam').textContent=lam.toFixed(4);
+  document.getElementById('out-fe').textContent=fe.toFixed(4)+' kN';
+  document.getElementById('out-ft').textContent=(euler?'—（不适用，λ > λg）':ft.toFixed(4)+' kN');
+  document.getElementById('out-lk').textContent=LK.toFixed(3)+' mm';
+  document.getElementById('out-L').textContent=(LK/k).toFixed(3)+` mm（${mountMan} 型）`;
+}
+function syncForce(){
+  document.querySelectorAll('#view-auto .inp')[1].value='28.0552'; calcAuto();
+}
+function syncFromCylinder(){
+  document.getElementById('m-d').value='63'; document.getElementById('m-LK').value='988.84';
+  document.getElementById('m-I').value=(Math.PI*63**4/64).toFixed(2); calcManual();
+}
+function resetManual(){
+  document.getElementById('m-E').value='210000'; document.getElementById('m-I').value='51471.85';
+  document.getElementById('m-v1').value='3.5'; document.getElementById('m-v2').value='3.5';
+  document.getElementById('m-LK').value='1007.975'; document.getElementById('m-d').value='32';
+  document.getElementById('m-Re').value='355'; pickMount('B'); calcManual();
+}
+drawMount('C','dg-auto'); drawMount('B','dg-man'); calcAuto();
+</script>
+</body>
+</html>

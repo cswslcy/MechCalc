@@ -1,0 +1,6 @@
+# 运行时依赖（标准库 tkinter/ctypes 等无需安装）
+sympy>=1.12
+pywin32>=306
+
+# 打包成单文件 exe 时另需：
+# pyinstaller>=6.0

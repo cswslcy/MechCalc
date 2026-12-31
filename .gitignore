@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# PyInstaller 构建产物（exe 不入库，按需自行构建）
+build/
+dist/
+*.exe
+*.manifest
+
+# 运行期生成的配置与历史（随程序运行产生，不入库）
+calc_config.json
+calc_history.json
+*.bak
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+
+# 临时截图
+qa*.png
